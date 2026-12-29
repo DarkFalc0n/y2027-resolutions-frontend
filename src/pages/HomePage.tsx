@@ -48,14 +48,14 @@ export default function HomePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-white">Suggestion boards</h1>
+              <h1 className="font-display text-4xl font-black tracking-[1.25px] text-white sm:text-5xl">Suggestion boards</h1>
         <p className="mt-2 text-ink-muted">
           Create a board, share the link, and collect anonymous suggestions.
         </p>
       </div>
 
       <section className={cardClass}>
-        <h2 className="font-display text-lg font-semibold text-fest-lime">Create a board</h2>
+        <h2 className="font-display text-xl font-black tracking-[1.25px] text-fest-lime">Create a board</h2>
         <p className="mt-1 text-sm text-ink-muted">
           You will be able to rename the board and moderate suggestions from this browser.
         </p>
@@ -95,7 +95,7 @@ export default function HomePage() {
       </section>
 
       <section className={cardClass}>
-        <h2 className="font-display text-lg font-semibold text-fest-lime">Open an existing board</h2>
+        <h2 className="font-display text-xl font-black tracking-[1.25px] text-fest-lime">Open an existing board</h2>
         <p className="mt-1 text-sm text-ink-muted">
           Paste a board link or enter its board ID.
         </p>

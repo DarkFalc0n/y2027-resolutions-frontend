@@ -6,7 +6,7 @@ import HomePage from './pages/HomePage'
 function NotFoundPage() {
   return (
     <div className="rounded-2xl border border-white/15 bg-plum-800/95 p-8 text-center shadow-2xl shadow-black/50">
-      <h1 className="font-display text-xl font-semibold text-white">Page not found</h1>
+      <h1 className="font-display text-2xl font-black tracking-[1.25px] text-white">Page not found</h1>
       <p className="mt-2 text-sm text-ink-muted">The page you are looking for does not exist.</p>
       <Link
         to="/"
@@ -52,7 +52,7 @@ export default function App() {
             <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
               <Link
                 to="/"
-                className="font-display text-lg font-semibold tracking-tight text-white transition hover:text-fest-lime"
+                className="font-display text-xl font-black tracking-[1.25px] text-white transition hover:text-fest-lime"
               >
                 Boards
               </Link>

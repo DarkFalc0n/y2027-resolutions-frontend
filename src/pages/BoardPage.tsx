@@ -181,7 +181,7 @@ export default function BoardPage() {
     const notFound = loadError?.status === 404
     return (
       <div className={cardClass}>
-        <h1 className="font-display text-xl font-semibold text-white">
+        <h1 className="font-display text-2xl font-black tracking-[1.25px] text-white">
           {notFound ? 'Board not found' : 'Could not load board'}
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
@@ -273,7 +273,7 @@ export default function BoardPage() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h1 className="break-words font-display text-3xl font-black tracking-[1.25px] text-white sm:text-4xl">
                 {board.title}
               </h1>
               {board.isAdmin && (
@@ -315,7 +315,7 @@ export default function BoardPage() {
 
       {!board.isAdmin && (
         <section className={cardClass}>
-          <h2 className="font-display text-lg font-semibold text-fest-lime">Add a suggestion</h2>
+          <h2 className="font-display text-xl font-black tracking-[1.25px] text-fest-lime">Add a suggestion</h2>
 
           <form onSubmit={handleAddSuggestion} className="mt-4 space-y-4">
             <div>
@@ -365,8 +365,19 @@ export default function BoardPage() {
         </section>
       )}
 
+      <section className={cardClass}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-black tracking-[1.25px] text-white">
+            Create your own board
+          </h2>
+          <Link to="/" className={primaryButtonClass}>
+            Go
+          </Link>
+        </div>
+      </section>
+
       <section>
-        <h2 className="mb-3 font-display text-lg font-semibold text-white">
+        <h2 className="mb-3 font-display text-xl font-black tracking-[1.25px] text-white">
           Suggestions{' '}
           <span className="text-sm font-normal text-ink-muted">({board.suggestions.length})</span>
         </h2>

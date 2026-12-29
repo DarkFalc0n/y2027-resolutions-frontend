@@ -5,7 +5,8 @@ A small React + Vite + TypeScript + Tailwind CSS frontend for the
 Uses Bun for installing dependencies and running scripts.
 
 Uses Tailwind CSS v4 with a single dark theme (`plum`, `fest`, and `ink` tokens in `src/index.css`)
-over a full-screen interactive dot-grid background (`DotGrid`).
+over a full-screen interactive dot-grid background (`DotGrid`). Headings use Epilogue at heavy
+weights; body text uses Baskervville.
 
 ## Requirements
 
