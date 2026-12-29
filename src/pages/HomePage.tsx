@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { createBoard } from '../api'
+import { createBoard, resolveApiUrl } from '../api'
 
 const inputClass =
   'mt-1.5 block w-full rounded-md border border-white/15 bg-plum-950 px-3 py-2 text-sm text-white shadow-sm placeholder:text-white/30 focus:border-fest-lime focus:outline-none focus:ring-2 focus:ring-fest-lime/20'
@@ -30,7 +30,7 @@ export default function HomePage() {
 
     try {
       const board = await createBoard(trimmed)
-      const claimUrl = new URL(board.claimUrl, window.location.origin).toString()
+      const claimUrl = resolveApiUrl(board.claimUrl)
       navigate(`/b/${board.slug}`, { state: { claimUrl, created: true } })
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : 'Could not create the board.')

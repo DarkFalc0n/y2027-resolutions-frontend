@@ -1,6 +1,27 @@
 import type { Board, CreatedBoard, PaginatedSuggestions } from './types'
 
-const API_BASE = '/api/boards'
+function normalizeApiOrigin(value: string | undefined): string {
+  const candidate = value?.trim()
+  if (!candidate) return ''
+
+  let url: URL
+  try {
+    url = new URL(candidate)
+  } catch {
+    throw new Error(`VITE_API_URL must be an absolute URL, received "${candidate}".`)
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`VITE_API_URL must use http:// or https://, received "${candidate}".`)
+  }
+  return url.origin
+}
+
+const API_ORIGIN = normalizeApiOrigin(import.meta.env.VITE_API_URL)
+const API_BASE = `${API_ORIGIN}/api/boards`
+
+export function resolveApiUrl(path: string): string {
+  return new URL(path, `${API_ORIGIN || window.location.origin}/`).toString()
+}
 
 export class ApiError extends Error {
   status: number

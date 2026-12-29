@@ -27,8 +27,8 @@ function normalizeProxyTarget(value: string | undefined): string {
 
 export default defineConfig(({ mode }) => {
   // Load .env files from the directory containing this config (not process.cwd())
-  // so production builds/previews find .env.production regardless of where the
-  // process was started. Runtime environment variables take precedence.
+  // so environment files are found regardless of where the process was started.
+  // Runtime environment variables take precedence.
   const fileEnv = loadEnv(mode, configDir, '')
   const runtimeTarget = process.env.API_PROXY_TARGET?.trim()
   const apiTarget = normalizeProxyTarget(runtimeTarget || fileEnv.API_PROXY_TARGET)

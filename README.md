@@ -32,16 +32,24 @@ bun run dev
 
 Open [http://localhost:5173](http://localhost:5173).
 
-The Vite dev server proxies `/api/*` to `http://localhost:3000`, so API requests and the
-backend's `HttpOnly` admin cookies are same-origin from the browser's point of view. To point
+## API origin
+
+API requests go to `<VITE_API_URL>/api/boards`. `VITE_API_URL` is the absolute backend origin
+(for example `https://sboardapi.pratyay.dev`; any path is ignored) and is embedded by Vite at
+build time. Set `VITE_API_URL=https://sboardapi.pratyay.dev` in the hosting environment (for
+example, Vercel project settings) before building; changing it requires a new build.
+
+During local development leave `VITE_API_URL` unset so the browser keeps calling the frontend's
+own `/api/*`, and the Vite dev server proxies those requests to `http://localhost:3000`. To point
 the proxy somewhere else, create a `.env` file (see `.env.example`):
 
 ```bash
 API_PROXY_TARGET=http://localhost:3000
 ```
 
-A runtime `API_PROXY_TARGET` environment variable always overrides `.env` files. Production and
-`vite preview` use `.env.production` (when present next to `vite.config.ts`) plus runtime env vars.
+A runtime `API_PROXY_TARGET` environment variable overrides `.env` files for the Vite proxy. The
+proxy only exists in `bun run dev` and `bun run preview`; it is not part of a static production
+deployment.
 
 ## Scripts
 
@@ -49,7 +57,7 @@ A runtime `API_PROXY_TARGET` environment variable always overrides `.env` files.
 | --- | --- |
 | `bun run dev` | Start the Vite dev server on port 5173 |
 | `bun run build` | Type-check and build to `dist/` |
-| `bun run preview` | Preview the production build on port 4173 (with the same `/api` proxy) |
+| `bun run preview` | Preview the production build on port 4173 |
 | `bun run typecheck` | Type-check with `tsc --noEmit` |
 
 ## Routes and behavior
@@ -59,12 +67,14 @@ A runtime `API_PROXY_TARGET` environment variable always overrides `.env` files.
 | `/` | Create a board, or open an existing board by link or ID. |
 | `/b/:slug` | View a board, add a suggestion (not shown to admins), and (when admin) browse backend-paginated suggestions, rename the board, or delete suggestions. Non-admins never receive other visitors' suggestions and only see the ones they submitted from this browser. |
 
-- Creating a board calls `POST /api/boards`. The backend sets the admin cookie and returns a
-  one-time `claimUrl`. The board page shows that claim link in a dismissible banner so it can be
-  copied; it is only returned once by the API.
-- Opening a claim link (`/api/boards/:slug/claim?token=...`) through the Vite proxy sets the
-  admin cookie and redirects to `/b/:slug`, which the SPA serves. `isAdmin` from
-  `GET /api/boards/:slug` determines whether admin controls are shown.
+- Creating a board calls `POST /api/boards` with credentials included, so the backend sets its
+  admin cookie on the API origin. The returned one-time `claimUrl` is resolved against that origin
+  and shown in a dismissible copyable banner; it is only returned once by the API.
+- Opening a claim link sets the admin cookie on the API origin, then the backend redirects to the
+  frontend's `/b/:slug` page (`FRONTEND_URL` on the backend). `isAdmin` from
+  `GET /api/boards/:slug` determines whether admin controls are shown. Locally, when the Vite
+  proxy is used, the claim link uses the proxy path and the backend redirects to
+  `http://localhost:5173`.
 - Suggestion lists come from the API newest first; dates from SQLite (`YYYY-MM-DD HH:MM:SS`,
   UTC) are treated as UTC and formatted in the browser's locale.
 - The API only includes existing suggestions for admin requests. Non-admin board pages show
@@ -81,21 +91,26 @@ A runtime `API_PROXY_TARGET` environment variable always overrides `.env` files.
 
 ## Production notes
 
-The frontend is hosted at `https://boards.pratyay.dev` and uses same-origin `/api` requests.
+The frontend is hosted at `https://boards.pratyay.dev` and the backend at
+`https://sboardapi.pratyay.dev`.
 
-- **Vite preview proxy (`bun run preview`):** `vite.config.ts` proxies `/api/*` to
-  `API_PROXY_TARGET`. In production, set `API_PROXY_TARGET` in the runtime environment or create
-  `.env.production` next to `vite.config.ts`; runtime env vars win over `.env` files, and the
-  target must be an absolute `http://` or `https://` URL. `preview` binds all interfaces and
-  allows the `boards.pratyay.dev` Host header.
-- **Static hosting:** serve `dist/` behind a reverse proxy that forwards `/api/*` to the backend
-  and falls back to `index.html` for client-side routes such as `/b/:slug`. `vite.config.ts` is
-  not used by a standalone static server.
+- **Direct API calls:** set `VITE_API_URL=https://sboardapi.pratyay.dev` in the hosting
+  environment (for example, Vercel project settings) and build. The production bundle embeds that
+  origin and sends credentialed requests directly to `https://sboardapi.pratyay.dev/api/boards`.
+  Vite embeds the value at build time, so updating the variable requires a new build.
+- **Static hosting:** deploy `dist/` as a static SPA with a fallback to `index.html` for
+  client-side routes such as `/b/:slug`. The `/api` proxy in `vite.config.ts` is not used by this
+  deployment.
+- **Admin cookies and CORS:** API requests use `credentials: 'include'`, and the admin cookie is
+  host-only on the API origin. The backend's `CORS_ORIGINS` must include
+  `https://boards.pratyay.dev` (the default does), and its `FRONTEND_URL` must point back to this
+  frontend so claim redirects land on `/b/:slug`.
+- **Preview:** `bun run preview` serves the built `dist/`. If the build was made with
+  `VITE_API_URL` set, preview calls that backend directly; otherwise it uses the `/api` preview
+  proxy (`API_PROXY_TARGET`).
 
-The backend allows credentialed CORS requests from `https://boards.pratyay.dev` and the local dev
-server `http://localhost:5173` (configurable with `CORS_ORIGINS` on the backend). Do not set
-`NODE_ENV=production` on the backend unless it is reached over HTTPS, because admin cookies become
-`Secure`.
+Do not set `NODE_ENV=production` on the backend unless it is reached over HTTPS, because admin
+cookies become `Secure`.
 
 ## Project structure
 
@@ -104,7 +119,7 @@ src/
 ├── main.tsx                  # React entry point
 ├── App.tsx                   # Router, layout, and 404 page
 ├── index.css                 # Tailwind import and base styles
-├── api.ts                    # Typed fetch client for /api/boards (paginated suggestion endpoints)
+├── api.ts                    # Fetch client; resolves the API origin and typed endpoints
 ├── types.ts                  # API response types
 ├── components/
 │   ├── CopyButton.tsx        # Clipboard button with fallback prompt
