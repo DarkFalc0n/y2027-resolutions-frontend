@@ -6,13 +6,16 @@ import { formatDate } from '../lib/format'
 import type { Board } from '../types'
 
 const inputClass =
-  'block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20'
+  'block w-full rounded-md border border-white/15 bg-plum-950 px-3 py-2 text-sm text-white shadow-sm placeholder:text-white/30 focus:border-fest-lime focus:outline-none focus:ring-2 focus:ring-fest-lime/20'
 
 const primaryButtonClass =
-  'inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center rounded-md bg-fest-lime px-4 py-2 text-sm font-bold text-plum-950 shadow-sm transition hover:bg-fest-yellow disabled:cursor-not-allowed disabled:opacity-60'
 
 const secondaryButtonClass =
-  'inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center rounded-md border border-white/15 bg-plum-750 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60'
+
+const cardClass =
+  'rounded-xl border border-white/15 bg-plum-800/95 p-6 shadow-xl shadow-black/40'
 
 interface LocationState {
   claimUrl?: string
@@ -171,17 +174,17 @@ export default function BoardPage() {
   }
 
   if (loading) {
-    return <p className="py-12 text-center text-sm text-slate-500">Loading board…</p>
+    return <p className="py-12 text-center text-sm text-ink-muted">Loading board…</p>
   }
 
   if (!board) {
     const notFound = loadError?.status === 404
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <h1 className="text-xl font-semibold text-slate-900">
+      <div className={cardClass}>
+        <h1 className="font-display text-xl font-semibold text-white">
           {notFound ? 'Board not found' : 'Could not load board'}
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-ink-muted">
           {notFound
             ? 'This board does not exist or the link is incorrect.'
             : (loadError?.message ?? 'Something went wrong.')}
@@ -205,15 +208,15 @@ export default function BoardPage() {
   return (
     <div className="space-y-6">
       {claimUrl && (
-        <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <section className="rounded-xl border border-fest-yellow/40 bg-plum-800/95 p-4 text-sm text-white shadow-lg shadow-black/30">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">Save your admin link</p>
-              <p className="mt-1 text-amber-800">
-                This browser is now an admin of this board. Keep this link private — anyone with it
-                can rename the board and delete suggestions. It is only shown once.
+              <p className="font-semibold text-fest-yellow">Save your admin link</p>
+              <p className="mt-1 text-ink-muted">
+                Your browser is now an admin of this board. Keep this link safe — anyone with it
+                can rename the board and delete suggestions. Use this like to access the board from another device or browser.
               </p>
-              <code className="mt-2 block break-all rounded-md bg-amber-100/70 px-2 py-1 font-mono text-xs text-amber-950">
+              <code className="mt-2 block break-all rounded-md bg-plum-950 px-2 py-1 font-mono text-xs text-fest-yellow">
                 {claimUrl}
               </code>
               <div className="mt-3">
@@ -221,14 +224,13 @@ export default function BoardPage() {
                   text={claimUrl}
                   label="Copy admin link"
                   copiedLabel="Copied!"
-                  className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100 active:bg-amber-200"
                 />
               </div>
             </div>
             <button
               type="button"
               onClick={dismissClaimNotice}
-              className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+              className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-ink-muted hover:bg-white/10 hover:text-white"
             >
               Dismiss
             </button>
@@ -271,11 +273,11 @@ export default function BoardPage() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="break-words font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 {board.title}
               </h1>
               {board.isAdmin && (
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">
+                <span className="rounded-full bg-fest-blue px-2.5 py-0.5 text-xs font-bold text-white">
                   Admin
                 </span>
               )}
@@ -297,99 +299,104 @@ export default function BoardPage() {
         )}
 
         {titleError && (
-          <p role="alert" className="mt-2 text-sm text-red-600">
+          <p role="alert" className="mt-2 text-sm text-fest-pink">
             {titleError}
           </p>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
           <span>Share link</span>
-          <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">
+          <code className="rounded bg-plum-950 px-2 py-0.5 font-mono text-xs text-fest-lime">
             /b/{board.slug}
           </code>
           <CopyButton text={shareUrl} label="Copy link" />
         </div>
       </header>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Add a suggestion</h2>
+      {!board.isAdmin && (
+        <section className={cardClass}>
+          <h2 className="font-display text-lg font-semibold text-fest-lime">Add a suggestion</h2>
 
-        <form onSubmit={handleAddSuggestion} className="mt-4 space-y-4">
-          <div>
-            <label htmlFor="suggestion-content" className="block text-sm font-medium text-slate-700">
-              Suggestion
-            </label>
-            <textarea
-              id="suggestion-content"
-              name="content"
-              rows={3}
-              required
-              maxLength={500}
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              placeholder="What should we do?"
-              className={`mt-1.5 ${inputClass}`}
-            />
-            <p className="mt-1 text-right text-xs text-slate-500">{content.length}/500</p>
-          </div>
+          <form onSubmit={handleAddSuggestion} className="mt-4 space-y-4">
+            <div>
+              <label htmlFor="suggestion-content" className="block text-sm font-medium text-white/90">
+                Suggestion
+              </label>
+              <textarea
+                id="suggestion-content"
+                name="content"
+                rows={3}
+                required
+                maxLength={500}
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                placeholder="What should I do?"
+                className={`mt-1.5 ${inputClass}`}
+              />
+              <p className="mt-1 text-right text-xs text-ink-muted">{content.length}/500</p>
+            </div>
 
-          <div>
-            <label htmlFor="suggestion-author" className="block text-sm font-medium text-slate-700">
-              Your name <span className="font-normal text-slate-400">(optional)</span>
-            </label>
-            <input
-              id="suggestion-author"
-              name="authorName"
-              type="text"
-              maxLength={50}
-              value={authorName}
-              onChange={(event) => setAuthorName(event.target.value)}
-              placeholder="Anonymous"
-              className={`mt-1.5 ${inputClass}`}
-            />
-          </div>
+            <div>
+              <label htmlFor="suggestion-author" className="block text-sm font-medium text-white/90">
+                Your name <span className="font-normal text-white/40">(optional)</span>
+              </label>
+              <input
+                id="suggestion-author"
+                name="authorName"
+                type="text"
+                maxLength={50}
+                value={authorName}
+                onChange={(event) => setAuthorName(event.target.value)}
+                placeholder="Anonymous"
+                className={`mt-1.5 ${inputClass}`}
+              />
+            </div>
 
-          {suggestionError && (
-            <p role="alert" className="text-sm text-red-600">
-              {suggestionError}
-            </p>
-          )}
+            {suggestionError && (
+              <p role="alert" className="text-sm text-fest-pink">
+                {suggestionError}
+              </p>
+            )}
 
-          <button type="submit" disabled={submitting} className={primaryButtonClass}>
-            {submitting ? 'Posting…' : 'Post suggestion'}
-          </button>
-        </form>
-      </section>
+            <button type="submit" disabled={submitting} className={primaryButtonClass}>
+              {submitting ? 'Posting…' : 'Post suggestion'}
+            </button>
+          </form>
+        </section>
+      )}
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">
+        <h2 className="mb-3 font-display text-lg font-semibold text-white">
           Suggestions{' '}
-          <span className="text-sm font-normal text-slate-500">({board.suggestions.length})</span>
+          <span className="text-sm font-normal text-ink-muted">({board.suggestions.length})</span>
         </h2>
 
         {listError && (
-          <p role="alert" className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="mb-3 rounded-md bg-fest-pink/15 px-3 py-2 text-sm text-fest-pink"
+          >
             {listError}
           </p>
         )}
 
         {board.suggestions.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            No suggestions yet. Be the first to add one.
+          <p className="rounded-xl border border-dashed border-white/20 bg-plum-800/80 p-8 text-center text-sm text-ink-muted">
+            {board.isAdmin ? 'No suggestions yet.' : 'No suggestions yet. Be the first to add one.'}
           </p>
         ) : (
           <ul className="space-y-3">
             {board.suggestions.map((suggestion) => (
               <li
                 key={suggestion.id}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="rounded-xl border border-white/15 bg-plum-800/95 p-4 shadow-lg shadow-black/30"
               >
-                <p className="whitespace-pre-wrap break-words text-slate-800">
+                <p className="whitespace-pre-wrap break-words text-white">
                   {suggestion.content}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
                   <span className="min-w-0">
-                    <span className="font-medium text-slate-700">
+                    <span className="font-medium text-white/90">
                       {suggestion.author_name || 'Anonymous'}
                     </span>
                     {suggestion.created_at ? ` · ${formatDate(suggestion.created_at)}` : ''}
@@ -399,7 +406,7 @@ export default function BoardPage() {
                       type="button"
                       onClick={() => handleDelete(suggestion.id)}
                       disabled={deletingId === suggestion.id}
-                      className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-fest-pink transition hover:bg-fest-pink/10 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {deletingId === suggestion.id ? 'Deleting…' : 'Delete'}
                     </button>

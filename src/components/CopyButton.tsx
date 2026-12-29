@@ -40,7 +40,7 @@ export default function CopyButton({
       type="button"
       onClick={handleCopy}
       className={[
-        'inline-flex shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 active:bg-slate-100',
+        'inline-flex shrink-0 items-center rounded-md border border-white/15 bg-plum-750 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-white/10 active:bg-white/15',
         className,
       ]
         .filter(Boolean)

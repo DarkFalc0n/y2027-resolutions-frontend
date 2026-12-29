@@ -4,7 +4,8 @@ A small React + Vite + TypeScript + Tailwind CSS frontend for the
 [boards-backend](../boards-backend/README.md) anonymous suggestion boards API.
 Uses Bun for installing dependencies and running scripts.
 
-The UI is intentionally minimal and is expected to be redesigned later.
+Uses Tailwind CSS v4 with a single dark theme (`plum`, `fest`, and `ink` tokens in `src/index.css`)
+over a full-screen interactive dot-grid background (`DotGrid`).
 
 ## Requirements
 
@@ -52,7 +53,7 @@ API_PROXY_TARGET=http://localhost:3000
 | Route | Description |
 | --- | --- |
 | `/` | Create a board, or open an existing board by link or ID. |
-| `/b/:slug` | View a board and its suggestions, add a suggestion, and (when admin) rename the board or delete suggestions. |
+| `/b/:slug` | View a board and its suggestions, add a suggestion (not shown to admins), and (when admin) rename the board or delete suggestions. |
 
 - Creating a board calls `POST /api/boards`. The backend sets the admin cookie and returns a
   one-time `claimUrl`. The board page shows that claim link in a dismissible banner so it can be
@@ -82,7 +83,8 @@ src/
 ├── api.ts                    # Typed fetch client for /api/boards
 ├── types.ts                  # API response types
 ├── components/
-│   └── CopyButton.tsx        # Clipboard button with fallback prompt
+│   ├── CopyButton.tsx        # Clipboard button with fallback prompt
+│   └── DotGrid.tsx           # Static canvas dot-grid background (intro fade-in)
 ├── lib/
 │   └── format.ts             # SQLite UTC timestamp formatting
 └── pages/

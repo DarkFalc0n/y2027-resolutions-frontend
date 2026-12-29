@@ -3,23 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { createBoard } from '../api'
 
 const inputClass =
-  'mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20'
+  'mt-1.5 block w-full rounded-md border border-white/15 bg-plum-950 px-3 py-2 text-sm text-white shadow-sm placeholder:text-white/30 focus:border-fest-lime focus:outline-none focus:ring-2 focus:ring-fest-lime/20'
 
-function extractSlug(input: string): string {
-  const raw = input.trim()
-  if (!raw) return ''
-
-  const match = raw.match(/\/b\/([^/?#]+)/)
-  if (match) {
-    try {
-      return decodeURIComponent(match[1])
-    } catch {
-      return match[1]
-    }
-  }
-
-  return raw.replace(/^\/+|\/+$/g, '')
-}
+const cardClass =
+  'rounded-xl border border-white/15 bg-plum-800/95 p-6 shadow-xl shadow-black/40'
 
 export default function HomePage() {
   const navigate = useNavigate()
@@ -61,21 +48,21 @@ export default function HomePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Suggestion boards</h1>
-        <p className="mt-2 text-slate-600">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-white">Suggestion boards</h1>
+        <p className="mt-2 text-ink-muted">
           Create a board, share the link, and collect anonymous suggestions.
         </p>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Create a board</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          You will be able to add suggestions, rename the board, and moderate it from this browser.
+      <section className={cardClass}>
+        <h2 className="font-display text-lg font-semibold text-fest-lime">Create a board</h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          You will be able to rename the board and moderate suggestions from this browser.
         </p>
 
         <form onSubmit={handleCreate} className="mt-4 space-y-4">
           <div>
-            <label htmlFor="board-title" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="board-title" className="block text-sm font-medium text-white/90">
               Board title
             </label>
             <input
@@ -92,7 +79,7 @@ export default function HomePage() {
           </div>
 
           {createError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-fest-pink">
               {createError}
             </p>
           )}
@@ -100,22 +87,22 @@ export default function HomePage() {
           <button
             type="submit"
             disabled={creating}
-            className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-md bg-fest-lime px-4 py-2 text-sm font-bold text-plum-950 shadow-sm transition hover:bg-fest-yellow disabled:cursor-not-allowed disabled:opacity-60"
           >
             {creating ? 'Creating…' : 'Create board'}
           </button>
         </form>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Open an existing board</h2>
-        <p className="mt-1 text-sm text-slate-600">
+      <section className={cardClass}>
+        <h2 className="font-display text-lg font-semibold text-fest-lime">Open an existing board</h2>
+        <p className="mt-1 text-sm text-ink-muted">
           Paste a board link or enter its board ID.
         </p>
 
         <form onSubmit={handleOpen} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
-            <label htmlFor="open-board" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="open-board" className="block text-sm font-medium text-white/90">
               Board link or ID
             </label>
             <input
@@ -131,7 +118,7 @@ export default function HomePage() {
           <button
             type="submit"
             disabled={!openInput.trim()}
-            className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-md border border-white/15 bg-plum-750 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Open board
           </button>
@@ -139,4 +126,20 @@ export default function HomePage() {
       </section>
     </div>
   )
+}
+
+function extractSlug(input: string): string {
+  const raw = input.trim()
+  if (!raw) return ''
+
+  const match = raw.match(/\/b\/([^/?#]+)/)
+  if (match) {
+    try {
+      return decodeURIComponent(match[1])
+    } catch {
+      return match[1]
+    }
+  }
+
+  return raw.replace(/^\/+|\/+$/g, '')
 }
