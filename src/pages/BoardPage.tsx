@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowRight, Pencil, Trash2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { addSuggestion, ApiError, deleteSuggestion, getBoard, renameBoard } from '../api'
 import CopyButton from '../components/CopyButton'
@@ -19,10 +20,10 @@ const inputClass =
   'block w-full rounded-md border border-white/15 bg-plum-950 px-3 py-2 text-sm text-white shadow-sm placeholder:text-white/30 focus:border-fest-lime focus:outline-none focus:ring-2 focus:ring-fest-lime/20'
 
 const primaryButtonClass =
-  'inline-flex items-center justify-center rounded-md bg-fest-lime px-4 py-2 text-sm font-bold text-plum-950 shadow-sm transition hover:bg-fest-yellow disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center gap-1.5 rounded-md bg-fest-lime px-4 py-2 text-sm font-bold text-plum-950 shadow-sm transition hover:bg-fest-yellow disabled:cursor-not-allowed disabled:opacity-60'
 
 const secondaryButtonClass =
-  'inline-flex items-center justify-center rounded-md border border-white/15 bg-plum-750 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center gap-1.5 rounded-md border border-white/15 bg-plum-750 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60'
 
 const cardClass =
   'rounded-xl border border-white/15 bg-plum-800/95 p-6 shadow-xl shadow-black/40'
@@ -353,6 +354,7 @@ export default function BoardPage() {
                 }}
                 className={secondaryButtonClass}
               >
+                <Pencil className="size-4" aria-hidden="true" />
                 Rename
               </button>
             )}
@@ -426,16 +428,19 @@ export default function BoardPage() {
         </section>
       )}
 
-      <section className={cardClass}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-black tracking-[1.25px] text-white">
-            Create your own board
-          </h2>
-          <Link to="/" className={primaryButtonClass}>
-            Go
-          </Link>
-        </div>
-      </section>
+      {!board.isAdmin && (
+        <section className={cardClass}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-black tracking-[1.25px] text-white">
+              Create your own board
+            </h2>
+            <Link to="/" className={primaryButtonClass}>
+              Go
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section ref={suggestionsSectionRef} className="scroll-mt-6">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -494,9 +499,11 @@ export default function BoardPage() {
                         type="button"
                         onClick={() => handleDelete(suggestion.id)}
                         disabled={deletingId === suggestion.id}
-                        className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-fest-pink transition hover:bg-fest-pink/10 disabled:cursor-not-allowed disabled:opacity-60"
+                        aria-label="Delete suggestion"
+                        title="Delete suggestion"
+                        className="shrink-0 rounded-md p-1.5 text-fest-pink transition hover:bg-fest-pink/10 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {deletingId === suggestion.id ? 'Deleting…' : 'Delete'}
+                        <Trash2 className="size-4" aria-hidden="true" />
                       </button>
                     )}
                   </div>
