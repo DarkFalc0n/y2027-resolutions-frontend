@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Pencil, Trash2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { addSuggestion, ApiError, deleteSuggestion, getBoard, renameBoard } from '../api'
+import {
+  addSuggestion,
+  ApiError,
+  deleteSuggestion,
+  getBoard,
+  getSuggestions,
+  renameBoard,
+} from '../api'
 import CopyButton from '../components/CopyButton'
 import {
   Pagination,
@@ -82,14 +89,16 @@ export default function BoardPage() {
   const [listError, setListError] = useState<string | null>(null)
 
   const [suggestionsPage, setSuggestionsPage] = useState(1)
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false)
   const suggestionsSectionRef = useRef<HTMLElement | null>(null)
+  const suggestionsRequestRef = useRef(0)
 
   const load = useCallback(async () => {
     if (!slug) return
     try {
-      const data = await getBoard(slug)
-      // Admins receive every suggestion from the API; non-admins only ever
-      // get an empty list, so restore just the ones this browser submitted.
+      const data = await getBoard(slug, 1, SUGGESTIONS_PER_PAGE)
+      // Admins receive one backend-paginated page of suggestions; non-admins
+      // only ever get an empty list, so restore just this browser's own ones.
       setBoard(
         data.isAdmin ? data : { ...data, suggestions: readOwnSuggestions(slug) },
       )
@@ -103,6 +112,7 @@ export default function BoardPage() {
   }, [slug])
 
   useEffect(() => {
+    suggestionsRequestRef.current += 1
     setBoard(null)
     setLoadError(null)
     setLoading(true)
@@ -113,9 +123,17 @@ export default function BoardPage() {
     setEditingTitle(false)
     setTitleError(null)
     setSuggestionsPage(1)
+    setLoadingSuggestions(false)
+    setDeletingId(null)
 
     void load().finally(() => setLoading(false))
   }, [load])
+
+  function scrollToSuggestions() {
+    window.requestAnimationFrame(() => {
+      suggestionsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
 
   function retry() {
     setLoading(true)
@@ -190,8 +208,34 @@ export default function BoardPage() {
     }
   }
 
+  async function fetchSuggestionsPage(page: number, fallbackError: string) {
+    if (!slug) return false
+    const requestId = ++suggestionsRequestRef.current
+    setLoadingSuggestions(true)
+    setListError(null)
+
+    try {
+      const data = await getSuggestions(slug, page, SUGGESTIONS_PER_PAGE)
+      if (requestId !== suggestionsRequestRef.current) return false
+
+      setBoard((current) =>
+        current
+          ? { ...current, suggestions: data.suggestions, pagination: data.pagination }
+          : current,
+      )
+      setSuggestionsPage(data.pagination.page)
+      return true
+    } catch (error) {
+      if (requestId !== suggestionsRequestRef.current) return false
+      setListError(error instanceof Error ? error.message : fallbackError)
+      return false
+    } finally {
+      if (requestId === suggestionsRequestRef.current) setLoadingSuggestions(false)
+    }
+  }
+
   async function handleDelete(suggestionId: string) {
-    if (!slug) return
+    if (!slug || !board || loadingSuggestions || deletingId !== null) return
     if (!window.confirm('Delete this suggestion? This cannot be undone.')) return
 
     setDeletingId(suggestionId)
@@ -199,19 +243,24 @@ export default function BoardPage() {
 
     try {
       await deleteSuggestion(slug, suggestionId)
-      setBoard((current) =>
-        current
-          ? {
-              ...current,
-              suggestions: current.suggestions.filter((suggestion) => suggestion.id !== suggestionId),
-            }
-          : current,
-      )
     } catch (error) {
       setListError(error instanceof Error ? error.message : 'Could not delete the suggestion.')
-    } finally {
       setDeletingId(null)
+      return
     }
+
+    const totalPages = Math.max(1, board.pagination.totalPages)
+    const currentPageNumber = Math.min(suggestionsPage, totalPages)
+    const remainingTotal = Math.max(0, board.pagination.total - 1)
+    const lastPage = Math.max(1, Math.ceil(remainingTotal / SUGGESTIONS_PER_PAGE))
+    const targetPage = Math.min(currentPageNumber, lastPage)
+
+    const loaded = await fetchSuggestionsPage(
+      targetPage,
+      'Suggestion deleted, but suggestions could not be refreshed.',
+    )
+    if (loaded && targetPage !== currentPageNumber) scrollToSuggestions()
+    setDeletingId(null)
   }
 
   if (loading) {
@@ -244,25 +293,35 @@ export default function BoardPage() {
     )
   }
 
-  const totalSuggestions = board.suggestions.length
-  const totalPages = Math.max(1, Math.ceil(totalSuggestions / SUGGESTIONS_PER_PAGE))
+  const isAdmin = board.isAdmin
+  const totalSuggestions = isAdmin ? board.pagination.total : board.suggestions.length
+  const totalPages = isAdmin
+    ? Math.max(1, board.pagination.totalPages)
+    : Math.max(1, Math.ceil(totalSuggestions / SUGGESTIONS_PER_PAGE))
   const currentPage = Math.min(suggestionsPage, totalPages)
-  const pageStartIndex = (currentPage - 1) * SUGGESTIONS_PER_PAGE
-  const visibleSuggestions = board.suggestions.slice(
-    pageStartIndex,
-    pageStartIndex + SUGGESTIONS_PER_PAGE,
-  )
+  const pageSize = isAdmin ? board.pagination.limit : SUGGESTIONS_PER_PAGE
+  const pageStartIndex = (currentPage - 1) * pageSize
+  const visibleSuggestions = isAdmin
+    ? board.suggestions
+    : board.suggestions.slice(pageStartIndex, pageStartIndex + pageSize)
   const rangeStart = totalSuggestions === 0 ? 0 : pageStartIndex + 1
-  const rangeEnd = Math.min(pageStartIndex + SUGGESTIONS_PER_PAGE, totalSuggestions)
+  const rangeEnd = Math.min(pageStartIndex + pageSize, totalSuggestions)
   const pageItems = getPageItems(currentPage, totalPages)
+  const paginationBusy = loadingSuggestions || deletingId !== null
 
-  function goToPage(page: number) {
+  async function goToPage(page: number) {
+    if (!board || paginationBusy) return
     const nextPage = Math.min(Math.max(page, 1), totalPages)
     if (nextPage === currentPage) return
-    setSuggestionsPage(nextPage)
-    window.requestAnimationFrame(() => {
-      suggestionsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
+
+    if (!board.isAdmin) {
+      setSuggestionsPage(nextPage)
+      scrollToSuggestions()
+      return
+    }
+
+    const loaded = await fetchSuggestionsPage(nextPage, 'Could not load suggestions.')
+    if (loaded) scrollToSuggestions()
   }
 
   const shareUrl = `${window.location.origin}/b/${board.slug}`
@@ -276,7 +335,7 @@ export default function BoardPage() {
               <p className="font-semibold text-fest-yellow">Save your admin link</p>
               <p className="mt-1 text-ink-muted">
                 Your browser is now an admin of this board. Keep this link safe — anyone with it
-                can rename the board and delete suggestions. Use this like to access the board from another device or browser.
+                can rename the board and delete suggestions. Use it to access the board from another device or browser.
               </p>
               <code className="mt-2 block break-all rounded-md bg-plum-950 px-2 py-1 font-mono text-xs text-fest-yellow">
                 {claimUrl}
@@ -498,7 +557,7 @@ export default function BoardPage() {
                       <button
                         type="button"
                         onClick={() => handleDelete(suggestion.id)}
-                        disabled={deletingId === suggestion.id}
+                        disabled={paginationBusy}
                         aria-label="Delete suggestion"
                         title="Delete suggestion"
                         className="shrink-0 rounded-md p-1.5 text-fest-pink transition hover:bg-fest-pink/10 disabled:cursor-not-allowed disabled:opacity-60"
@@ -518,7 +577,7 @@ export default function BoardPage() {
                     <PaginationItem>
                       <PaginationPrevious
                         onClick={() => goToPage(currentPage - 1)}
-                        disabled={currentPage === 1}
+                        disabled={paginationBusy || currentPage === 1}
                       />
                     </PaginationItem>
                     {pageItems.map((item, index) =>
@@ -531,6 +590,7 @@ export default function BoardPage() {
                           <PaginationLink
                             isActive={item === currentPage}
                             aria-label={`Go to page ${item}`}
+                            disabled={paginationBusy}
                             onClick={() => goToPage(item)}
                           >
                             {item}
@@ -541,13 +601,15 @@ export default function BoardPage() {
                     <PaginationItem>
                       <PaginationNext
                         onClick={() => goToPage(currentPage + 1)}
-                        disabled={currentPage === totalPages}
+                        disabled={paginationBusy || currentPage === totalPages}
                       />
                     </PaginationItem>
                   </PaginationContent>
                 </Pagination>
                 <p className="text-xs text-ink-muted" aria-live="polite">
-                  Showing {rangeStart}–{rangeEnd} of {totalSuggestions} suggestions
+                  {loadingSuggestions
+                    ? 'Loading suggestions…'
+                    : `Showing ${rangeStart}–${rangeEnd} of ${totalSuggestions} suggestions`}
                 </p>
               </div>
             )}

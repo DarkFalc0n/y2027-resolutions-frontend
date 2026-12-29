@@ -1,4 +1,4 @@
-import type { Board, CreatedBoard } from './types'
+import type { Board, CreatedBoard, PaginatedSuggestions } from './types'
 
 const API_BASE = '/api/boards'
 
@@ -50,8 +50,25 @@ export function createBoard(title: string): Promise<CreatedBoard> {
   })
 }
 
-export function getBoard(slug: string): Promise<Board> {
-  return request<Board>(`/${encodeURIComponent(slug)}`)
+function paginationQuery(page: number, limit: number): string {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) })
+  return `?${params.toString()}`
+}
+
+export function getBoard(slug: string, page = 1, limit = 10): Promise<Board> {
+  return request<Board>(
+    `/${encodeURIComponent(slug)}${paginationQuery(page, limit)}`,
+  )
+}
+
+export function getSuggestions(
+  slug: string,
+  page = 1,
+  limit = 10,
+): Promise<PaginatedSuggestions> {
+  return request<PaginatedSuggestions>(
+    `/${encodeURIComponent(slug)}/suggestions${paginationQuery(page, limit)}`,
+  )
 }
 
 export function addSuggestion(
