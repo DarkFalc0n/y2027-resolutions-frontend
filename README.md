@@ -27,6 +27,7 @@ Then start the frontend in this directory:
 
 ```bash
 bun install
+cp .env.example .env
 bun run dev
 ```
 
@@ -39,17 +40,20 @@ API requests go to `<VITE_API_URL>/api/boards`. `VITE_API_URL` is the absolute b
 build time. Set `VITE_API_URL=https://sboardapi.pratyay.dev` in the hosting environment (for
 example, Vercel project settings) before building; changing it requires a new build.
 
-During local development leave `VITE_API_URL` unset so the browser keeps calling the frontend's
-own `/api/*`, and the Vite dev server proxies those requests to `http://localhost:3000`. To point
-the proxy somewhere else, create a `.env` file (see `.env.example`):
+Local development also calls the backend directly, cross-origin. Create a `.env` file from
+`.env.example` (Vite loads it automatically):
 
 ```bash
-API_PROXY_TARGET=http://localhost:3000
+VITE_API_URL=http://localhost:3000
 ```
 
-A runtime `API_PROXY_TARGET` environment variable overrides `.env` files for the Vite proxy. The
-proxy only exists in `bun run dev` and `bun run preview`; it is not part of a static production
-deployment.
+The dev server runs on `http://localhost:5173` and uses `strictPort`, so it fails rather than
+silently moving to another port that is not in the backend CORS allowlist. The backend's default
+`CORS_ORIGINS` includes `http://localhost:5173`, and its development `FRONTEND_URL` is
+`http://localhost:5173`, so cookies and claim redirects work locally as they do in production.
+
+There is no development proxy. If `VITE_API_URL` is omitted, API calls fall back to relative
+`/api/boards` paths, which only work if something else forwards them to the backend.
 
 ## Scripts
 
@@ -72,9 +76,8 @@ deployment.
   and shown in a dismissible copyable banner; it is only returned once by the API.
 - Opening a claim link sets the admin cookie on the API origin, then the backend redirects to the
   frontend's `/b/:slug` page (`FRONTEND_URL` on the backend). `isAdmin` from
-  `GET /api/boards/:slug` determines whether admin controls are shown. Locally, when the Vite
-  proxy is used, the claim link uses the proxy path and the backend redirects to
-  `http://localhost:5173`.
+  `GET /api/boards/:slug` determines whether admin controls are shown. Locally the backend
+  redirects to `http://localhost:5173`.
 - Suggestion lists come from the API newest first; dates from SQLite (`YYYY-MM-DD HH:MM:SS`,
   UTC) are treated as UTC and formatted in the browser's locale.
 - The API only includes existing suggestions for admin requests. Non-admin board pages show
@@ -98,16 +101,19 @@ The frontend is hosted at `https://boards.pratyay.dev` and the backend at
   environment (for example, Vercel project settings) and build. The production bundle embeds that
   origin and sends credentialed requests directly to `https://sboardapi.pratyay.dev/api/boards`.
   Vite embeds the value at build time, so updating the variable requires a new build.
-- **Static hosting:** deploy `dist/` as a static SPA with a fallback to `index.html` for
-  client-side routes such as `/b/:slug`. The `/api` proxy in `vite.config.ts` is not used by this
-  deployment.
+- **Static hosting and SPA routing:** deploy `dist/` as a static SPA. `vercel.json` rewrites
+  unmatched paths to `/index.html`, so direct visits and refreshes on routes such as `/b/:slug`
+  load the React app instead of a host-level 404. Vercel checks the filesystem before rewrites, so
+  built assets are still served normally.
 - **Admin cookies and CORS:** API requests use `credentials: 'include'`, and the admin cookie is
   host-only on the API origin. The backend's `CORS_ORIGINS` must include
   `https://boards.pratyay.dev` (the default does), and its `FRONTEND_URL` must point back to this
   frontend so claim redirects land on `/b/:slug`.
-- **Preview:** `bun run preview` serves the built `dist/`. If the build was made with
-  `VITE_API_URL` set, preview calls that backend directly; otherwise it uses the `/api` preview
-  proxy (`API_PROXY_TARGET`).
+- **Preview:** `bun run preview` serves the built `dist/` on `http://localhost:4173` and calls the
+  configured API directly. That origin is not in the backend's default `CORS_ORIGINS`, so local
+  preview needs `http://localhost:4173` added there (and `FRONTEND_URL=http://localhost:4173` on
+  the backend if claim redirects should return to preview). Use `bun run dev` for the default
+  local setup.
 
 Do not set `NODE_ENV=production` on the backend unless it is reached over HTTPS, because admin
 cookies become `Secure`.
