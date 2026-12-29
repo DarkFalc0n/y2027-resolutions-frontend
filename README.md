@@ -67,6 +67,9 @@ API_PROXY_TARGET=http://localhost:3000
 - The API only includes existing suggestions for admin requests. Non-admin board pages show
   suggestions this browser submitted (kept in `localStorage` per board) and never expose other
   visitors' suggestions.
+- The suggestions list is paginated client-side at 10 items per page with a theme-styled shadcn
+  pagination control. Changing pages, switching boards, or posting a new suggestion resets or
+  clamps the current page, and deleting the last item on a page moves back to the previous page.
 - Client-side validation loosely mirrors the API limits: board title 1–100 characters,
   suggestion 1–500 characters, author name up to 50 characters (optional).
 
@@ -88,10 +91,13 @@ src/
 ├── types.ts                  # API response types
 ├── components/
 │   ├── CopyButton.tsx        # Clipboard button with fallback prompt
-│   └── DotGrid.tsx           # Static canvas dot-grid background (intro fade-in)
+│   ├── DotGrid.tsx           # Static canvas dot-grid background (intro fade-in)
+│   └── ui/
+│       └── pagination.tsx    # shadcn-style pagination primitives themed with plum/fest tokens
 ├── lib/
 │   ├── format.ts             # SQLite UTC timestamp formatting
-│   └── ownSuggestions.ts     # Per-board localStorage of this browser's submissions
+│   ├── ownSuggestions.ts     # Per-board localStorage of this browser's submissions
+│   └── utils.ts              # Minimal className combiner (cn)
 └── pages/
     ├── HomePage.tsx          # Create / open a board
     └── BoardPage.tsx         # Board view, add suggestion, admin controls

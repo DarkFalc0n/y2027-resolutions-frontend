@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { addSuggestion, ApiError, deleteSuggestion, getBoard, renameBoard } from '../api'
 import CopyButton from '../components/CopyButton'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '../components/ui/pagination'
 import { formatDate } from '../lib/format'
 import { readOwnSuggestions, writeOwnSuggestions } from '../lib/ownSuggestions'
 import type { Board } from '../types'
@@ -17,6 +26,31 @@ const secondaryButtonClass =
 
 const cardClass =
   'rounded-xl border border-white/15 bg-plum-800/95 p-6 shadow-xl shadow-black/40'
+
+const SUGGESTIONS_PER_PAGE = 10
+
+type PageItem = number | 'ellipsis'
+
+function getPageItems(currentPage: number, totalPages: number): PageItem[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1)
+  }
+  if (currentPage <= 4) {
+    return [1, 2, 3, 4, 5, 'ellipsis', totalPages]
+  }
+  if (currentPage >= totalPages - 3) {
+    return [
+      1,
+      'ellipsis',
+      totalPages - 4,
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ]
+  }
+  return [1, 'ellipsis', currentPage - 1, currentPage, currentPage + 1, 'ellipsis', totalPages]
+}
 
 interface LocationState {
   claimUrl?: string
@@ -46,6 +80,9 @@ export default function BoardPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [listError, setListError] = useState<string | null>(null)
 
+  const [suggestionsPage, setSuggestionsPage] = useState(1)
+  const suggestionsSectionRef = useRef<HTMLElement | null>(null)
+
   const load = useCallback(async () => {
     if (!slug) return
     try {
@@ -74,6 +111,7 @@ export default function BoardPage() {
     setListError(null)
     setEditingTitle(false)
     setTitleError(null)
+    setSuggestionsPage(1)
 
     void load().finally(() => setLoading(false))
   }, [load])
@@ -114,6 +152,7 @@ export default function BoardPage() {
       setBoard((current) =>
         current ? { ...current, suggestions: [entry, ...current.suggestions] } : current,
       )
+      setSuggestionsPage(1)
       setContent('')
     } catch (error) {
       setSuggestionError(error instanceof Error ? error.message : 'Could not post the suggestion.')
@@ -202,6 +241,27 @@ export default function BoardPage() {
         </div>
       </div>
     )
+  }
+
+  const totalSuggestions = board.suggestions.length
+  const totalPages = Math.max(1, Math.ceil(totalSuggestions / SUGGESTIONS_PER_PAGE))
+  const currentPage = Math.min(suggestionsPage, totalPages)
+  const pageStartIndex = (currentPage - 1) * SUGGESTIONS_PER_PAGE
+  const visibleSuggestions = board.suggestions.slice(
+    pageStartIndex,
+    pageStartIndex + SUGGESTIONS_PER_PAGE,
+  )
+  const rangeStart = totalSuggestions === 0 ? 0 : pageStartIndex + 1
+  const rangeEnd = Math.min(pageStartIndex + SUGGESTIONS_PER_PAGE, totalSuggestions)
+  const pageItems = getPageItems(currentPage, totalPages)
+
+  function goToPage(page: number) {
+    const nextPage = Math.min(Math.max(page, 1), totalPages)
+    if (nextPage === currentPage) return
+    setSuggestionsPage(nextPage)
+    window.requestAnimationFrame(() => {
+      suggestionsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
   }
 
   const shareUrl = `${window.location.origin}/b/${board.slug}`
@@ -377,11 +437,18 @@ export default function BoardPage() {
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 font-display text-xl font-black tracking-[1.25px] text-white">
-          {board.isAdmin ? 'Suggestions' : 'Your suggestions'}{' '}
-          <span className="text-sm font-normal text-ink-muted">({board.suggestions.length})</span>
-        </h2>
+      <section ref={suggestionsSectionRef} className="scroll-mt-6">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-black tracking-[1.25px] text-white">
+            {board.isAdmin ? 'Suggestions' : 'Your suggestions'}{' '}
+            <span className="text-sm font-normal text-ink-muted">({totalSuggestions})</span>
+          </h2>
+          {totalPages > 1 && (
+            <span className="text-xs text-ink-muted">
+              Page {currentPage} of {totalPages}
+            </span>
+          )}
+        </div>
 
         {!board.isAdmin && (
           <p className="mb-3 text-sm text-ink-muted">
@@ -398,43 +465,86 @@ export default function BoardPage() {
           </p>
         )}
 
-        {board.suggestions.length === 0 ? (
+        {totalSuggestions === 0 ? (
           <p className="rounded-xl border border-dashed border-white/20 bg-plum-800/80 p-8 text-center text-sm text-ink-muted">
             {board.isAdmin
               ? 'No suggestions yet.'
               : 'You have not submitted any suggestions yet. Add one above.'}
           </p>
         ) : (
-          <ul className="space-y-3">
-            {board.suggestions.map((suggestion) => (
-              <li
-                key={suggestion.id}
-                className="rounded-xl border border-white/15 bg-plum-800/95 p-4 shadow-lg shadow-black/30"
-              >
-                <p className="whitespace-pre-wrap break-words text-white">
-                  {suggestion.content}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
-                  <span className="min-w-0">
-                    <span className="font-medium text-white/90">
-                      {suggestion.author_name || 'Anonymous'}
+          <>
+            <ul className="space-y-3">
+              {visibleSuggestions.map((suggestion) => (
+                <li
+                  key={suggestion.id}
+                  className="rounded-xl border border-white/15 bg-plum-800/95 p-4 shadow-lg shadow-black/30"
+                >
+                  <p className="whitespace-pre-wrap break-words text-white">
+                    {suggestion.content}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
+                    <span className="min-w-0">
+                      <span className="font-medium text-white/90">
+                        {suggestion.author_name || 'Anonymous'}
+                      </span>
+                      {suggestion.created_at ? ` · ${formatDate(suggestion.created_at)}` : ''}
                     </span>
-                    {suggestion.created_at ? ` · ${formatDate(suggestion.created_at)}` : ''}
-                  </span>
-                  {board.isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(suggestion.id)}
-                      disabled={deletingId === suggestion.id}
-                      className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-fest-pink transition hover:bg-fest-pink/10 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {deletingId === suggestion.id ? 'Deleting…' : 'Delete'}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+                    {board.isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(suggestion.id)}
+                        disabled={deletingId === suggestion.id}
+                        className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-fest-pink transition hover:bg-fest-pink/10 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {deletingId === suggestion.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {totalPages > 1 && (
+              <div className="mt-6 flex flex-col items-center gap-2">
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        onClick={() => goToPage(currentPage - 1)}
+                        disabled={currentPage === 1}
+                      />
+                    </PaginationItem>
+                    {pageItems.map((item, index) =>
+                      item === 'ellipsis' ? (
+                        <PaginationItem key={`ellipsis-${index}`}>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      ) : (
+                        <PaginationItem key={item}>
+                          <PaginationLink
+                            isActive={item === currentPage}
+                            aria-label={`Go to page ${item}`}
+                            onClick={() => goToPage(item)}
+                          >
+                            {item}
+                          </PaginationLink>
+                        </PaginationItem>
+                      ),
+                    )}
+                    <PaginationItem>
+                      <PaginationNext
+                        onClick={() => goToPage(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+                <p className="text-xs text-ink-muted" aria-live="polite">
+                  Showing {rangeStart}–{rangeEnd} of {totalSuggestions} suggestions
+                </p>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
