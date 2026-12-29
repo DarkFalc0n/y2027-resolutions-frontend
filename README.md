@@ -78,6 +78,9 @@ There is no development proxy. If `VITE_API_URL` is omitted, API calls fall back
   frontend's `/b/:slug` page (`FRONTEND_URL` on the backend). `isAdmin` from
   `GET /api/boards/:slug` determines whether admin controls are shown. Locally the backend
   redirects to `http://localhost:5173`.
+- After an admin changes a board's title, the API's `edited` flag becomes true and the heading shows
+  a small translucent `(edited)` marker beside the title. The admin badge sits below the title, and
+  the rename action collapses to an icon button on small screens.
 - Suggestion lists come from the API newest first; dates from SQLite (`YYYY-MM-DD HH:MM:SS`,
   UTC) are treated as UTC and formatted in the browser's locale.
 - The API only includes existing suggestions for admin requests. Non-admin board pages show

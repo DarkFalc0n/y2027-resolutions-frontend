@@ -24,11 +24,13 @@ export interface Board extends PaginatedSuggestions {
   title: string
   createdAt: string
   isAdmin: boolean
+  edited: boolean
 }
 
 export interface CreatedBoard {
   slug: string
   title: string
+  edited: boolean
   shareUrl: string
   claimUrl: string
 }

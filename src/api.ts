@@ -103,7 +103,10 @@ export function addSuggestion(
   })
 }
 
-export function renameBoard(slug: string, title: string): Promise<{ slug: string; title: string }> {
+export function renameBoard(
+  slug: string,
+  title: string,
+): Promise<{ slug: string; title: string; edited: boolean }> {
   return request(`/${encodeURIComponent(slug)}`, {
     method: 'PATCH',
     body: JSON.stringify({ title }),

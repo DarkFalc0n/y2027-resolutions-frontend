@@ -199,7 +199,9 @@ export default function BoardPage() {
 
     try {
       const updated = await renameBoard(slug, trimmed)
-      setBoard((current) => (current ? { ...current, title: updated.title } : current))
+      setBoard((current) =>
+        current ? { ...current, title: updated.title, edited: updated.edited } : current,
+      )
       setEditingTitle(false)
     } catch (error) {
       setTitleError(error instanceof Error ? error.message : 'Could not rename the board.')
@@ -392,13 +394,20 @@ export default function BoardPage() {
             </button>
           </form>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-display text-3xl font-black tracking-[1.25px] text-white sm:text-4xl">
-                {board.title}
-              </h1>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                <h1 className="min-w-0 break-words font-display text-2xl font-black tracking-[1.25px] text-white sm:text-4xl">
+                  {board.title}
+                </h1>
+                {board.edited && (
+                  <span className="whitespace-nowrap text-xs font-normal text-ink-muted opacity-70">
+                    (edited)
+                  </span>
+                )}
+              </div>
               {board.isAdmin && (
-                <span className="rounded-full bg-fest-blue px-2.5 py-0.5 text-xs font-bold text-white">
+                <span className="mt-2 inline-flex rounded-full bg-fest-pink px-2.5 py-0.5 text-xs font-bold text-white">
                   Admin
                 </span>
               )}
@@ -411,10 +420,12 @@ export default function BoardPage() {
                   setTitleError(null)
                   setEditingTitle(true)
                 }}
-                className={secondaryButtonClass}
+                aria-label="Rename board"
+                title="Rename board"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-white/15 bg-plum-750 px-2.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4"
               >
                 <Pencil className="size-4" aria-hidden="true" />
-                Rename
+                <span className="hidden sm:inline">Rename</span>
               </button>
             )}
           </div>
