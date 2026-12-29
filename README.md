@@ -54,7 +54,7 @@ API_PROXY_TARGET=http://localhost:3000
 | Route | Description |
 | --- | --- |
 | `/` | Create a board, or open an existing board by link or ID. |
-| `/b/:slug` | View a board and its suggestions, add a suggestion (not shown to admins), and (when admin) rename the board or delete suggestions. |
+| `/b/:slug` | View a board, add a suggestion (not shown to admins), and (when admin) see all suggestions, rename the board, or delete suggestions. Non-admins never receive other visitors' suggestions and only see the ones they submitted from this browser. |
 
 - Creating a board calls `POST /api/boards`. The backend sets the admin cookie and returns a
   one-time `claimUrl`. The board page shows that claim link in a dismissible banner so it can be
@@ -64,6 +64,9 @@ API_PROXY_TARGET=http://localhost:3000
   `GET /api/boards/:slug` determines whether admin controls are shown.
 - Suggestion lists come from the API newest first; dates from SQLite (`YYYY-MM-DD HH:MM:SS`,
   UTC) are treated as UTC and formatted in the browser's locale.
+- The API only includes existing suggestions for admin requests. Non-admin board pages show
+  suggestions this browser submitted (kept in `localStorage` per board) and never expose other
+  visitors' suggestions.
 - Client-side validation loosely mirrors the API limits: board title 1–100 characters,
   suggestion 1–500 characters, author name up to 50 characters (optional).
 
@@ -87,7 +90,8 @@ src/
 │   ├── CopyButton.tsx        # Clipboard button with fallback prompt
 │   └── DotGrid.tsx           # Static canvas dot-grid background (intro fade-in)
 ├── lib/
-│   └── format.ts             # SQLite UTC timestamp formatting
+│   ├── format.ts             # SQLite UTC timestamp formatting
+│   └── ownSuggestions.ts     # Per-board localStorage of this browser's submissions
 └── pages/
     ├── HomePage.tsx          # Create / open a board
     └── BoardPage.tsx         # Board view, add suggestion, admin controls

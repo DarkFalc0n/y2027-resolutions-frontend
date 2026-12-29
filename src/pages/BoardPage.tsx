@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { addSuggestion, ApiError, deleteSuggestion, getBoard, renameBoard } from '../api'
 import CopyButton from '../components/CopyButton'
 import { formatDate } from '../lib/format'
+import { readOwnSuggestions, writeOwnSuggestions } from '../lib/ownSuggestions'
 import type { Board } from '../types'
 
 const inputClass =
@@ -49,7 +50,11 @@ export default function BoardPage() {
     if (!slug) return
     try {
       const data = await getBoard(slug)
-      setBoard(data)
+      // Admins receive every suggestion from the API; non-admins only ever
+      // get an empty list, so restore just the ones this browser submitted.
+      setBoard(
+        data.isAdmin ? data : { ...data, suggestions: readOwnSuggestions(slug) },
+      )
       setLoadError(null)
     } catch (error) {
       setLoadError({
@@ -102,16 +107,12 @@ export default function BoardPage() {
 
     try {
       const created = await addSuggestion(slug, trimmedContent, authorName.trim())
+      const entry = { ...created, created_at: new Date().toISOString() }
+      if (board && !board.isAdmin) {
+        writeOwnSuggestions(slug, [entry, ...board.suggestions])
+      }
       setBoard((current) =>
-        current
-          ? {
-              ...current,
-              suggestions: [
-                { ...created, created_at: new Date().toISOString() },
-                ...current.suggestions,
-              ],
-            }
-          : current,
+        current ? { ...current, suggestions: [entry, ...current.suggestions] } : current,
       )
       setContent('')
     } catch (error) {
@@ -378,9 +379,15 @@ export default function BoardPage() {
 
       <section>
         <h2 className="mb-3 font-display text-xl font-black tracking-[1.25px] text-white">
-          Suggestions{' '}
+          {board.isAdmin ? 'Suggestions' : 'Your suggestions'}{' '}
           <span className="text-sm font-normal text-ink-muted">({board.suggestions.length})</span>
         </h2>
+
+        {!board.isAdmin && (
+          <p className="mb-3 text-sm text-ink-muted">
+            Only your own suggestions are shown here.
+          </p>
+        )}
 
         {listError && (
           <p
@@ -393,7 +400,9 @@ export default function BoardPage() {
 
         {board.suggestions.length === 0 ? (
           <p className="rounded-xl border border-dashed border-white/20 bg-plum-800/80 p-8 text-center text-sm text-ink-muted">
-            {board.isAdmin ? 'No suggestions yet.' : 'No suggestions yet. Be the first to add one.'}
+            {board.isAdmin
+              ? 'No suggestions yet.'
+              : 'You have not submitted any suggestions yet. Add one above.'}
           </p>
         ) : (
           <ul className="space-y-3">
