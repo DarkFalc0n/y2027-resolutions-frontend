@@ -22,6 +22,7 @@ export interface PaginatedSuggestions {
 export interface Board extends PaginatedSuggestions {
   slug: string
   title: string
+  name: string
   createdAt: string
   isAdmin: boolean
   edited: boolean
@@ -30,6 +31,7 @@ export interface Board extends PaginatedSuggestions {
 export interface CreatedBoard {
   slug: string
   title: string
+  name: string
   edited: boolean
   shareUrl: string
   claimUrl: string

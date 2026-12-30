@@ -68,12 +68,15 @@ There is no development proxy. If `VITE_API_URL` is omitted, API calls fall back
 
 | Route | Description |
 | --- | --- |
-| `/` | Create a board, or open an existing board by link or ID. |
+| `/` | Create a board from a title and your name, or open an existing board by link or ID. |
 | `/b/:slug` | View a board, add a suggestion (not shown to admins), and (when admin) browse backend-paginated suggestions, rename the board, or delete suggestions. Non-admins never receive other visitors' suggestions and only see the ones they submitted from this browser. |
 
-- Creating a board calls `POST /api/boards` with credentials included, so the backend sets its
-  admin cookie on the API origin. The returned one-time `claimUrl` is resolved against that origin
-  and shown in a dismissible copyable banner; it is only returned once by the API.
+- Creating a board calls `POST /api/boards` with the required title and owner name, with
+  credentials included, so the backend sets its admin cookie on the API origin. The returned
+  one-time `claimUrl` is resolved against that origin and shown in a dismissible copyable banner;
+  it is only returned once by the API.
+- The board page shows `{name}'s board` above the title in the display font, styled like the
+  muted share-link text. Legacy boards whose owner name was unknown use `Anonymous`.
 - Opening a claim link sets the admin cookie on the API origin, then the backend redirects to the
   frontend's `/b/:slug` page (`FRONTEND_URL` on the backend). `isAdmin` from
   `GET /api/boards/:slug` determines whether admin controls are shown. Locally the backend
@@ -92,8 +95,9 @@ There is no development proxy. If `VITE_API_URL` is omitted, API calls fall back
   theme-styled shadcn pagination control. Non-admin locally stored suggestions are sliced at 10
   per page in the browser. Deleting a suggestion refetches the current backend page (or the
   previous page when the last page becomes empty).
-- Client-side validation loosely mirrors the API limits: board title 1–100 characters,
-  suggestion 1–500 characters, author name up to 50 characters (optional).
+- Client-side validation loosely mirrors the API limits: board title 1–100 characters, required
+  owner name 1–50 characters, suggestion 1–500 characters, author name up to 50 characters
+  (optional).
 
 ## Production notes
 

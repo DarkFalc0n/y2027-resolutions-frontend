@@ -64,10 +64,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T
 }
 
-export function createBoard(title: string): Promise<CreatedBoard> {
+export function createBoard(title: string, name: string): Promise<CreatedBoard> {
   return request<CreatedBoard>('', {
     method: 'POST',
-    body: JSON.stringify({ title }),
+    body: JSON.stringify({ title, name }),
   })
 }
 

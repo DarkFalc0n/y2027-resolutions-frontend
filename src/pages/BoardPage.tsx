@@ -365,8 +365,11 @@ export default function BoardPage() {
       )}
 
       <header>
+        <p className="break-words text-sm text-ink-muted">
+          {board.name}'s board
+        </p>
         {editingTitle ? (
-          <form onSubmit={handleRename} className="flex flex-wrap items-start gap-2">
+          <form onSubmit={handleRename} className="mt-1.5 flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
               <label htmlFor="board-title" className="sr-only">
                 Board title
@@ -397,7 +400,7 @@ export default function BoardPage() {
             </button>
           </form>
         ) : (
-          <div className="flex items-start justify-between gap-3">
+          <div className="mt-1.5 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                 <h1 className="min-w-0 break-words font-display text-2xl font-black tracking-[1.25px] text-white sm:text-4xl">

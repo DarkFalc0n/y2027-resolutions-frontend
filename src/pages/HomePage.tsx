@@ -12,6 +12,7 @@ export default function HomePage() {
   const navigate = useNavigate()
 
   const [title, setTitle] = useState('')
+  const [ownerName, setOwnerName] = useState('')
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
 
@@ -19,9 +20,19 @@ export default function HomePage() {
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const trimmed = title.trim()
-    if (!trimmed) {
+    const trimmedTitle = title.trim()
+    const trimmedName = ownerName.trim()
+
+    if (!trimmedTitle) {
       setCreateError('Please enter a board title.')
+      return
+    }
+    if (!trimmedName) {
+      setCreateError('Please enter your name.')
+      return
+    }
+    if (trimmedName.length > 50) {
+      setCreateError('Your name can be at most 50 characters.')
       return
     }
 
@@ -29,7 +40,7 @@ export default function HomePage() {
     setCreateError(null)
 
     try {
-      const board = await createBoard(trimmed)
+      const board = await createBoard(trimmedTitle, trimmedName)
       const claimUrl = resolveApiUrl(board.claimUrl)
       navigate(`/b/${board.slug}`, { state: { claimUrl, created: true } })
     } catch (error) {
@@ -74,6 +85,24 @@ export default function HomePage() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="e.g. Team resolutions"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="owner-name" className="block text-sm font-medium text-white/90">
+              Your name
+            </label>
+            <input
+              id="owner-name"
+              name="name"
+              type="text"
+              required
+              maxLength={50}
+              autoComplete="name"
+              value={ownerName}
+              onChange={(event) => setOwnerName(event.target.value)}
+              placeholder="e.g. Alex"
               className={inputClass}
             />
           </div>
