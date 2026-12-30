@@ -123,6 +123,8 @@ Each `/b/:slug` share link exposes per-board Open Graph and Twitter Card metadat
 `vercel.json` wires the middleware via `proxy.entrypoint` and `proxy.matcher`. No Vercel dashboard
 routing configuration is needed. Vite's local dev/preview servers do not run the middleware, so
 preview metadata and `/og/*` routes only exist on a Vercel deployment (or a local harness).
+Middleware runs as native ESM on Vercel, so relative imports in the middleware graph must use
+explicit `.js` extensions.
 
 The middleware resolves the API origin from `BOARDS_API_ORIGIN`, then `VITE_API_URL`, then the
 default `https://sboardapi.pratyay.dev`. The OG cards use bundled Libre Franklin fonts from

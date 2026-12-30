@@ -1,3 +1,5 @@
+// Vercel's Node middleware runs as native ESM and keeps import specifiers as
+// written, so relative imports must include the emitted .js extension.
 import { next } from '@vercel/functions';
 import {
   fetchBoardPreview,
@@ -6,8 +8,8 @@ import {
   injectMeta,
   renderBoardMeta,
   renderUnavailableBoardMeta,
-} from './server/board-meta';
-import { createOgImageResponse, loadOgFonts } from './server/og-image';
+} from './server/board-meta.js';
+import { createOgImageResponse, loadOgFonts } from './server/og-image.js';
 
 const BOARD_PATH = /^\/b\/([^/]+)\/?$/;
 const OG_PATH = /^\/og\/([^/]+)\.png$/;
