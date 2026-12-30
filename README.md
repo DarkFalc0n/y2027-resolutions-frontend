@@ -115,8 +115,11 @@ Each `/b/:slug` share link exposes per-board Open Graph and Twitter Card metadat
   normal React app. Unknown or unavailable boards use the brand fallback metadata and image.
 - `GET /og/<slug>.png` renders a 1200×630 card with the plum background, dot grid, owner line,
   neon title, and a per-board accent color. The metadata URL includes a hash of the title and
-  owner, so renaming a board produces a new image URL.
-- `GET /og-default.png` is the static fallback for the home page and missing boards.
+  owner, so renaming a board produces a new image URL. Rendered PNGs are cached in Vercel Runtime
+  Cache under a slug + title/owner-version key for 30 days, so repeat requests skip rendering.
+  The cache namespace is `boards-og-v1` and must be bumped when changing the card design.
+- `GET /og-default.png` is the static fallback for the home page and missing boards. Missing-board
+  image requests return this file directly instead of rendering a card.
 - Only public board fields are used. Suggestions, authors, and suggestion counts are never included
   in metadata or preview images.
 
@@ -130,6 +133,10 @@ The middleware resolves the API origin from `BOARDS_API_ORIGIN`, then `VITE_API_
 default `https://sboardapi.pratyay.dev`. The OG cards use bundled Libre Franklin fonts from
 `public/fonts` (license included); regenerate the static fallback after changing the card design
 with `bun run generate:og`.
+
+Responses returned directly from Routing Middleware are evaluated before the CDN cache, so the
+image route relies on Vercel Runtime Cache instead of CDN caching. Runtime Cache is regional and
+ephemeral, and its reads/writes count toward Vercel usage.
 
 Social platforms cache link previews. Renaming a board changes the image URL immediately, but an
 already-fetched preview may remain cached by the platform until it refreshes.
