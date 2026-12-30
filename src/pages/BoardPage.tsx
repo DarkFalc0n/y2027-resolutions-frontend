@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Pencil, Trash2 } from 'lucide-react'
+import { ArrowRight, Pencil, Trash2, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   addSuggestion,
@@ -347,15 +347,18 @@ export default function BoardPage() {
                   text={claimUrl}
                   label="Copy admin link"
                   copiedLabel="Copied!"
+                  onCopied={dismissClaimNotice}
                 />
               </div>
             </div>
             <button
               type="button"
               onClick={dismissClaimNotice}
-              className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-ink-muted hover:bg-white/10 hover:text-white"
+              aria-label="Dismiss"
+              title="Dismiss"
+              className="shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-white"
             >
-              Dismiss
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         </section>

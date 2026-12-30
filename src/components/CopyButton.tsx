@@ -6,6 +6,7 @@ interface CopyButtonProps {
   label?: string
   copiedLabel?: string
   className?: string
+  onCopied?: () => void
 }
 
 export default function CopyButton({
@@ -13,6 +14,7 @@ export default function CopyButton({
   label = 'Copy',
   copiedLabel = 'Copied!',
   className = '',
+  onCopied,
 }: CopyButtonProps) {
   const [copied, setCopied] = useState(false)
   const timeoutRef = useRef<number | null>(null)
@@ -28,12 +30,12 @@ export default function CopyButton({
       await navigator.clipboard.writeText(text)
     } catch {
       window.prompt('Copy this link:', text)
-      return
     }
 
     setCopied(true)
     if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current)
     timeoutRef.current = window.setTimeout(() => setCopied(false), 1500)
+    onCopied?.()
   }
 
   return (
