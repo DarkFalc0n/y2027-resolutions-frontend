@@ -1,4 +1,9 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "proxy": {
+    "entrypoint": "middleware.ts",
+    "matcher": ["/b/:path*", "/og/:path*"]
+  },
   "rewrites": [
     {
       "source": "/(.*)",

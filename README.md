@@ -62,6 +62,7 @@ There is no development proxy. If `VITE_API_URL` is omitted, API calls fall back
 | `bun run dev` | Start the Vite dev server on port 5173 |
 | `bun run build` | Type-check and build to `dist/` |
 | `bun run preview` | Preview the production build on port 4173 |
+| `bun run generate:og` | Regenerate `public/og-default.png` |
 | `bun run typecheck` | Type-check with `tsc --noEmit` |
 
 ## Routes and behavior
@@ -84,6 +85,8 @@ There is no development proxy. If `VITE_API_URL` is omitted, API calls fall back
 - After an admin changes a board's title, the API's `edited` flag becomes true and the heading shows
   a small translucent `(edited)` marker beside the title. The admin badge sits below the title, and
   the rename action collapses to an icon button on small screens.
+- Share links include board-specific link previews (Open Graph/Twitter metadata plus a generated
+  1200×630 image). Only the public title and owner name are used; suggestions and counts never appear.
 - Suggestion lists come from the API newest first; dates from SQLite (`YYYY-MM-DD HH:MM:SS`,
   UTC) are treated as UTC and formatted in the browser's locale.
 - The API only includes existing suggestions for admin requests. Non-admin board pages show
@@ -98,6 +101,36 @@ There is no development proxy. If `VITE_API_URL` is omitted, API calls fall back
 - Client-side validation loosely mirrors the API limits: board title 1–100 characters, required
   owner name 1–50 characters, suggestion 1–500 characters, author name up to 50 characters
   (optional).
+
+## Link previews
+
+Each `/b/:slug` share link exposes per-board Open Graph and Twitter Card metadata, plus a
+1200×630 preview image. Because the Vite build is a static SPA, this is handled by
+[Vercel Routing Middleware](https://vercel.com/docs/routing-middleware) in
+[middleware.ts](middleware.ts), with helpers in [server/board-meta.ts](server/board-meta.ts) and
+[server/og-image.ts](server/og-image.ts):
+
+- `GET /b/:slug` fetches the board's public `title` and `name` from the API, injects the page
+  title, canonical URL, and `og:*`/`twitter:*` tags into the built `index.html`, then serves the
+  normal React app. Unknown or unavailable boards use the brand fallback metadata and image.
+- `GET /og/<slug>.png` renders a 1200×630 card with the plum background, dot grid, owner line,
+  neon title, and a per-board accent color. The metadata URL includes a hash of the title and
+  owner, so renaming a board produces a new image URL.
+- `GET /og-default.png` is the static fallback for the home page and missing boards.
+- Only public board fields are used. Suggestions, authors, and suggestion counts are never included
+  in metadata or preview images.
+
+`vercel.json` wires the middleware via `proxy.entrypoint` and `proxy.matcher`. No Vercel dashboard
+routing configuration is needed. Vite's local dev/preview servers do not run the middleware, so
+preview metadata and `/og/*` routes only exist on a Vercel deployment (or a local harness).
+
+The middleware resolves the API origin from `BOARDS_API_ORIGIN`, then `VITE_API_URL`, then the
+default `https://sboardapi.pratyay.dev`. The OG cards use bundled Libre Franklin fonts from
+`public/fonts` (license included); regenerate the static fallback after changing the card design
+with `bun run generate:og`.
+
+Social platforms cache link previews. Renaming a board changes the image URL immediately, but an
+already-fetched preview may remain cached by the platform until it refreshes.
 
 ## Production notes
 
@@ -128,6 +161,15 @@ cookies become `Secure`.
 ## Project structure
 
 ```text
+middleware.ts                 # Vercel Routing Middleware: board metadata + OG images
+server/
+├── board-meta.ts             # Board lookup, meta tags, HTML injection
+└── og-image.ts               # 1200×630 dot-grid card renderer
+public/
+├── fonts/                    # Bundled Libre Franklin fonts + OFL license
+└── og-default.png            # Static fallback preview image
+scripts/
+└── generate-og-default.ts    # Regenerates public/og-default.png
 src/
 ├── main.tsx                  # React entry point
 ├── App.tsx                   # Router, layout, and 404 page

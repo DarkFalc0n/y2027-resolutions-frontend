@@ -8,9 +8,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "generate:og": "bun scripts/generate-og-default.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.9",
+    "@vercel/og": "^1.4.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
